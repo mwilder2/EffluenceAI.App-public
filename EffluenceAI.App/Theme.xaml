@@ -1,0 +1,284 @@
+<ResourceDictionary
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:oxy="http://oxyplot.org/wpf">
+
+	<!-- ===== Core palette (Dark) ===== -->
+	<SolidColorBrush x:Key="WindowBg"    Color="#101418"/>
+	<SolidColorBrush x:Key="SurfaceBg"   Color="#171C22"/>
+	<SolidColorBrush x:Key="CardBg"      Color="#1E2530"/>
+	<SolidColorBrush x:Key="AccentBrush" Color="#4F78FF"/>
+
+	<!-- Text -->
+	<SolidColorBrush x:Key="TextPrimary"   Color="#EAF0F7"/>
+	<SolidColorBrush x:Key="TextSecondary" Color="#AEBBD0"/>
+	<SolidColorBrush x:Key="TextOnAccent"  Color="#FFFFFF"/>
+
+	<!-- Inputs -->
+	<SolidColorBrush x:Key="InputBg"     Color="#202834"/>
+	<SolidColorBrush x:Key="InputBorder" Color="#324055"/>
+
+	<!-- Chips -->
+	<SolidColorBrush x:Key="ChipBg"      Color="#1E2530"/>
+	<SolidColorBrush x:Key="ChipBorder"  Color="#3388A0C0"/>
+	<SolidColorBrush x:Key="ChipText"    Color="#EAF0F7"/>
+
+    <!-- OxyPlot global styles -->
+    <Style TargetType="{x:Type oxy:PlotView}">
+        <!-- Ensure the controls WPF background doesnt fight the model colors -->
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+
+    <Style TargetType="{x:Type oxy:TrackerControl}">
+        <!-- tooltip card chrome -->
+        <Setter Property="Background" Value="#F9FAFB"/>
+        <Setter Property="BorderBrush" Value="#E5E7EB"/>
+        <!-- make *all* text in the tracker black, regardless of global TextBlock style -->
+        <Style.Resources>
+            <Style TargetType="TextBlock" BasedOn="{x:Null}">
+                <Setter Property="Foreground" Value="Black"/>
+                <Setter Property="FontFamily" Value="Segoe UI"/>
+            </Style>
+        </Style.Resources>
+    </Style>
+
+    <Style x:Key="StatusText" TargetType="TextBlock" BasedOn="{x:Null}">
+        <Setter Property="Foreground" Value="Black"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+    </Style>
+
+
+    <!-- ===== Tabs (styles only; no color resources below this point) ===== -->
+
+	
+	<Style x:Key="DarkTabs" TargetType="TabControl">
+		<Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="TabControl">
+					<Grid KeyboardNavigation.TabNavigation="Local">
+						<Grid.RowDefinitions>
+							<RowDefinition Height="Auto"/>
+							<!-- headers -->
+							<RowDefinition Height="*"/>
+							<!-- content -->
+						</Grid.RowDefinitions>
+
+						<!-- Header strip -->
+						<TabPanel x:Name="HeaderPanel"
+                      Background="Transparent"
+                      IsItemsHost="True"
+                      Margin="0,0,0,6"/>
+
+						<Border Grid.Row="0" Height="1" Background="{DynamicResource InputBorder}" VerticalAlignment="Bottom" Opacity="0.5"/>
+
+
+						<!-- Selected page container (forces dark surface) -->
+						<Border Grid.Row="1"
+                    Background="{DynamicResource SurfaceBg}"
+                    CornerRadius="8"
+                    Padding="0">
+							<ContentPresenter x:Name="PART_SelectedContentHost"
+                                Margin="0"
+                                ContentSource="SelectedContent"/>
+						</Border>
+					</Grid>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<!-- TabItem: pill chrome + clear selected/hover states -->
+	<Style x:Key="DarkTabItem" TargetType="TabItem" BasedOn="{x:Null}">
+		<Setter Property="Padding" Value="10,6"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="TabItem">
+					<!-- Header chrome -->
+					<Border x:Name="Chrome"
+                Background="Transparent"
+                BorderBrush="{DynamicResource InputBorder}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="{TemplateBinding Padding}"
+                Margin="0,0,6,0">
+						<ContentPresenter x:Name="Hdr"
+                            ContentSource="Header"
+                            RecognizesAccessKey="True"
+                            TextElement.Foreground="{DynamicResource TextSecondary}"/>
+					</Border>
+
+					<ControlTemplate.Triggers>
+						<!-- Selected -->
+						<Trigger Property="IsSelected" Value="True">
+							<Setter TargetName="Chrome" Property="Background"   Value="{DynamicResource SurfaceBg}"/>
+							<Setter TargetName="Chrome" Property="BorderBrush"  Value="{DynamicResource InputBorder}"/>
+							<Setter TargetName="Hdr"    Property="TextElement.Foreground" Value="{DynamicResource TextPrimary}"/>
+							<Setter Property="FontWeight" Value="SemiBold"/>
+						</Trigger>
+
+						<!-- Hover (unselected) -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsSelected" Value="False"/>
+								<Condition Property="IsMouseOver" Value="True"/>
+							</MultiTrigger.Conditions>
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+						</MultiTrigger>
+
+						<!-- Disabled -->
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter TargetName="Hdr" Property="TextElement.Foreground" Value="#668AA2"/>
+							<Setter TargetName="Chrome" Property="Opacity" Value="0.6"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+
+	<!-- ===== Chip / Card ===== -->
+	<Style x:Key="Chip" TargetType="Border">
+		<Setter Property="Padding"         Value="8,2"/>
+		<Setter Property="Margin"          Value="4,0,0,0"/>
+		<Setter Property="CornerRadius"    Value="12"/>
+		<Setter Property="Background"      Value="{DynamicResource ChipBg}"/>
+		<Setter Property="BorderBrush"     Value="{DynamicResource ChipBorder}"/>
+		<Setter Property="BorderThickness" Value="1"/>
+		<Setter Property="SnapsToDevicePixels" Value="True"/>
+	</Style>
+
+	<Style x:Key="Card" TargetType="Border">
+		<Setter Property="Background"   Value="{DynamicResource CardBg}"/>
+		<Setter Property="CornerRadius" Value="14"/>
+		<Setter Property="Padding"      Value="12"/>
+		<Setter Property="Effect">
+			<Setter.Value>
+				<DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.25"/>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<!-- ===== Text / Buttons ===== -->
+	<Style TargetType="TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+		<Setter Property="FontFamily" Value="Segoe UI"/>
+	</Style>
+
+	<Style TargetType="Button">
+		<Setter Property="Foreground"      Value="{DynamicResource TextOnAccent}"/>
+		<Setter Property="Background"      Value="{DynamicResource AccentBrush}"/>
+		<Setter Property="Padding"         Value="10,6"/>
+		<Setter Property="BorderThickness" Value="0"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Border Background="{TemplateBinding Background}"
+                  CornerRadius="6"
+                  Padding="{TemplateBinding Padding}">
+						<ContentPresenter HorizontalAlignment="Center"
+                              VerticalAlignment="Center"/>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter Property="Opacity" Value="0.95"/>
+						</Trigger>
+						<Trigger Property="IsPressed" Value="True">
+							<Setter Property="Opacity" Value="0.90"/>
+						</Trigger>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter Property="Opacity" Value="0.60"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<!-- ===== TextBox: dark defaults (fixes white editor) ===== -->
+	<Style TargetType="TextBox">
+		<Setter Property="Background"  Value="{DynamicResource InputBg}"/>
+		<Setter Property="Foreground"  Value="{DynamicResource TextPrimary}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
+	</Style>
+
+	<!-- ===== ComboBox (closed text + popup both dark-correct) ===== -->
+	<Style TargetType="ComboBox">
+		<Setter Property="Foreground"   Value="{DynamicResource TextPrimary}"/>
+		<Setter Property="Background"   Value="{DynamicResource InputBg}"/>
+		<Setter Property="BorderBrush"  Value="{DynamicResource InputBorder}"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="ComboBox">
+					<Grid>
+						<Border x:Name="Box"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"/>
+						<!-- Force CLOSED selection text to use TextPrimary -->
+						<ContentPresenter Margin="8,2,28,2"
+                              VerticalAlignment="Center"
+                              RecognizesAccessKey="True"
+                              TextElement.Foreground="{DynamicResource TextPrimary}"
+                              Content="{TemplateBinding SelectionBoxItem}"
+                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                              ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"/>
+						<ToggleButton x:Name="ToggleButton"
+                          Focusable="False"
+                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                          Background="Transparent"
+                          BorderBrush="{x:Null}"
+                          HorizontalAlignment="Right"
+                          Width="28">
+							<Path Data="M 0 0 L 4 4 L 8 0"
+                    StrokeThickness="2"
+                    Stroke="{DynamicResource TextSecondary}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"/>
+						</ToggleButton>
+						<Popup x:Name="PART_Popup"
+                   Placement="Bottom"
+                   AllowsTransparency="True"
+                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                   PopupAnimation="Slide">
+							<Border Background="{DynamicResource SurfaceBg}"
+                      BorderBrush="{DynamicResource InputBorder}"
+                      BorderThickness="1"
+                      CornerRadius="4">
+								<ScrollViewer CanContentScroll="True">
+									<ItemsPresenter/>
+								</ScrollViewer>
+							</Border>
+						</Popup>
+					</Grid>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<!-- Items in the drop-down -->
+	<Style TargetType="ComboBoxItem">
+		<Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+		<Setter Property="Background" Value="{DynamicResource SurfaceBg}"/>
+		<Style.Triggers>
+			<Trigger Property="IsSelected" Value="True">
+				<Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+				<Setter Property="Foreground" Value="{DynamicResource TextOnAccent}"/>
+			</Trigger>
+			<Trigger Property="IsMouseOver" Value="True">
+				<Setter Property="Background" Value="#1A3D7DFF"/>
+			</Trigger>
+		</Style.Triggers>
+	</Style>
+
+	<!-- System brush remaps for popups/menus -->
+	<SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}"        Color="#0B1422"/>
+	<SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}"   Color="#CFE3FF"/>
+	<SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}"     Color="#2B6FE0"/>
+	<SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFF"/>
+	<SolidColorBrush x:Key="{x:Static SystemColors.GrayTextBrushKey}"      Color="#6A7D91"/>
+
+</ResourceDictionary>

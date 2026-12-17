@@ -1,0 +1,602 @@
+﻿<Window x:Class="EffluenceAI.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:oxy="http://oxyplot.org/wpf"
+        Title="EffluenceAI — Foundry Local"
+        Background="{DynamicResource WindowBg}"
+        FontFamily="Segoe UI"
+        FontSize="14"
+        SizeToContent="Manual"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanResize"
+        Height="800"
+        Width="1200"
+        MinHeight="700"
+        MinWidth="1100">
+
+    <!-- You can still add per-window tweaks; this bases on the theme’s Button style -->
+    <Window.Resources>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Margin" Value="0,0,6,0"/>
+        </Style>
+    </Window.Resources>
+
+    <!-- SINGLE ROOT CONTENT -->
+    <Grid Background="{DynamicResource WindowBg}">
+        <!-- ====== APP LAYOUT: 3 rows (Header / Body / Dev) ====== -->
+        <Grid Margin="18">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- ========== HEADER (chips + dev toggle) ========== -->
+            <StackPanel Grid.Row="0"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Margin="0,0,0,8">
+                <StackPanel.Resources>
+                    <Style TargetType="FrameworkElement">
+                        <Setter Property="Margin" Value="0,0,10,0"/>
+                    </Style>
+                </StackPanel.Resources>
+
+                <!-- Status chips -->
+                <Border Style="{StaticResource Chip}">
+                    <TextBlock x:Name="DataSourceChipText" Text="physical" Foreground="{DynamicResource ChipText}"/>
+                </Border>
+                <Border Style="{StaticResource Chip}">
+                    <TextBlock x:Name="SensorChipText" Text="PH-001" Foreground="{DynamicResource ChipText}"/>
+                </Border>
+                <Border Style="{StaticResource Chip}">
+                    <TextBlock x:Name="DevChipText" Text="prod" Foreground="{DynamicResource ChipText}"/>
+                </Border>
+
+                <!-- Dev Mode toggle -->
+                <CheckBox x:Name="DevToggle"
+                          Content="Developer Mode"
+                          Margin="8,0,0,0"
+                          Checked="DevToggle_Changed"
+                          Unchecked="DevToggle_Changed"/>
+            </StackPanel>
+
+            <!-- ========== BODY (AI card + Sensors card) ========== -->
+            <Grid x:Name="BodyGrid" Grid.Row="1" Margin="0,8,8,0" MinWidth="900">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Grid.Column="0" Margin="0,0,12,0">
+                    <!-- add a little right margin -->
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <!-- AI tabs -->
+                        <RowDefinition Height="Auto"/>
+                        <!-- Breach strip -->
+                    </Grid.RowDefinitions>
+
+                    <!-- AI summary + chatbot tabs -->
+                    <Border Style="{StaticResource Card}"
+							Grid.Column="0"
+							Margin="0,0,0,12"
+							MinHeight="220"
+							VerticalAlignment="Stretch">
+                        <TabControl x:Name="AiTabs"
+									Style="{StaticResource DarkTabs}"
+									ItemContainerStyle="{StaticResource DarkTabItem}"
+									SelectedIndex="0"
+									BorderThickness="0"
+									Background="Transparent">
+                            <!-- don't stretch -->
+                            <!-- AI Summary -->
+                            <TabItem Header="AI Summary">
+                                <Grid Margin="6">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+
+                                    <StackPanel Orientation="Horizontal">
+                                        <StackPanel.Resources>
+                                            <Style TargetType="FrameworkElement">
+                                                <Setter Property="Margin" Value="0,0,10,0"/>
+                                            </Style>
+                                        </StackPanel.Resources>
+                                        <Button x:Name="BtnRefreshSummary" Content="UPDATE"
+												Click="BtnRefreshSummary_Click"/>
+                                        <TextBlock x:Name="Badge"
+												   VerticalAlignment="Center"
+												   Foreground="#2b6fe0"
+												   Text="LLM: (not initialized)"/>
+                                    </StackPanel>
+
+                                    <!-- Only this inner text area scrolls -->
+                                    <ScrollViewer Grid.Row="1"
+												  VerticalScrollBarVisibility="Auto"
+												  HorizontalScrollBarVisibility="Disabled"
+												  MaxHeight="280">
+                                        <TextBlock x:Name="SummaryText"
+												   TextWrapping="WrapWithOverflow"
+												   Margin="0,8,0,0"
+												   Text="(summary will appear here)"/>
+                                    </ScrollViewer>
+                                </Grid>
+                            </TabItem>
+
+                            <TabItem Header="AI ChatBot">
+                                <Grid Margin="6">
+                                    <!-- All rows are Auto, no star -->
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Prompt -->
+                                    <TextBox x:Name="Prompt"
+											 Grid.Row="0"
+											 Height="100"
+											 MinHeight="80"
+											 TextWrapping="Wrap"
+											 AcceptsReturn="True"
+											 VerticalScrollBarVisibility="Auto"
+											 HorizontalScrollBarVisibility="Disabled"
+											 ScrollViewer.CanContentScroll="True"
+											 Text="What stands out in the last 12 hours?"/>
+
+                                    <WrapPanel Grid.Row="1" Margin="0,8,0,8">
+                                        <Button x:Name="BtnAsk" Content="Ask" Width="120" Click="BtnAsk_Click"/>
+                                        <CheckBox x:Name="ChkAskAcross"
+													Content="Ask across sensors"
+													Margin="12,0,0,0"
+													VerticalAlignment="Center"
+												  Foreground="Black"/>
+                                    </WrapPanel>
+
+
+                                    <!-- Output: cap height so the card doesn’t grow -->
+                                    <ScrollViewer Grid.Row="2"
+												  VerticalScrollBarVisibility="Auto"
+												  HorizontalScrollBarVisibility="Disabled"
+												  MaxHeight="220">
+                                        <!-- key change -->
+                                        <TextBox x:Name="Output"
+											   IsReadOnly="True"
+											   TextWrapping="WrapWithOverflow"
+											   BorderThickness="0"
+											   Background="Transparent"
+											   VerticalScrollBarVisibility="Auto"/>
+                                    </ScrollViewer>
+                                </Grid>
+                            </TabItem>
+
+                        </TabControl>
+                    </Border>
+                    <!-- === Breach Risk strip (AI column footer) === -->
+                    <Border Grid.Row="1"
+							x:Name="BreachCard"
+							Padding="10"
+							CornerRadius="8"
+							Background="{DynamicResource CardBg}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="220" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Left: Sensor + Breach status -->
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Sensor:"
+										   FontWeight="SemiBold"
+										   Foreground="Black"/>
+                                <TextBlock x:Name="BreachSensor"
+										   Margin="6,0,14,0"
+										   FontWeight="Bold"
+										   Foreground="Black"
+										   Text="(n/a)"/>
+
+                                <TextBlock Text="Breach risk:"
+										   FontWeight="SemiBold"
+										   Foreground="Black"/>
+                                <TextBlock x:Name="BreachLabel"
+										   Margin="8,0,0,0"
+										   FontWeight="Bold"
+										   Foreground="Black"
+										   Text="(n/a)"/>
+                            </StackPanel>
+
+                            <!-- Right: ETA only -->
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="BreachEta"
+										   FontSize="12"
+										   Foreground="Black"
+										   Text="ETA: —"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                </Grid>
+
+                <!-- === SENSORS: per-sensor tabs === -->
+                <Border Style="{StaticResource Card}"
+                        Grid.Column="1"
+                        Margin="12,0,0,0">
+
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Header: title + window selector -->
+                        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
+                            <TextBlock Text="Sensors"
+                                       FontWeight="SemiBold"
+                                       FontSize="16"
+									   Foreground="{DynamicResource TextPrimary}"
+                                       DockPanel.Dock="Left"/>
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                <TextBlock Text="Window:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextPrimary}"/>
+                                <ComboBox x:Name="WindowCombo" Width="110" SelectionChanged="SensorsWindow_Changed">
+                                    <ComboBoxItem Content="12h" IsSelected="True"/>
+                                    <ComboBoxItem Content="24h"/>
+                                    <ComboBoxItem Content="7d"/>
+                                    <ComboBoxItem Content="30d"/>
+                                    <ComboBoxItem Content="1y"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </DockPanel>
+                        <!-- === SENSORS: per-sensor tabs === -->
+                        <Border Style="{StaticResource Card}" Grid.Row="1" Margin="0,12,0,0">
+                            <TabControl x:Name="SensorsTabs"
+										Style="{StaticResource DarkTabs}"
+										ItemContainerStyle="{StaticResource DarkTabItem}"
+										BorderThickness="0"
+										Background="Transparent"
+										SelectionChanged="SensorsTabs_SelectionChanged">
+
+                                <!-- ========== PH TAB ========== -->
+                                <TabItem Header="PH-001" x:Name="Tab_PH">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <Grid Margin="6">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="*"/>
+                                            </Grid.RowDefinitions>
+
+                                            <!-- Controls row -->
+                                            <WrapPanel Grid.Row="0" VerticalAlignment="Center" Margin="0,0,0,8">
+                                                <TextBlock Text="Upper:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextSecondary}"/>
+                                                <TextBox x:Name="TxtUpper_PH" Width="70" HorizontalContentAlignment="Right"/>
+
+                                                <TextBlock Text="Lower:" Margin="8,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
+                                                <TextBox x:Name="TxtLower_PH" Width="70" HorizontalContentAlignment="Right"/>
+
+                                                <Button Content="UPDATE" Margin="8,0,0,0" Click="BtnUpdateLimits_PH_Click"/>
+                                                <Button Content="Ask about trend" Margin="18,0,0,0" Click="BtnAskTrend_PH_Click"/>
+
+                                                <TextBlock x:Name="Status_PH"
+                                                           Margin="14,0,0,0"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimary}"/>
+                                            </WrapPanel>
+
+                                            <!-- Chart + Notes -->
+                                            <Grid Grid.Row="1">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <!-- chart expands -->
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Plot -->
+                                                <oxy:PlotView x:Name="TrendPlot_PH"
+                                                              Grid.Column="0"
+                                                              VerticalAlignment="Stretch"
+                                                              HorizontalAlignment="Stretch"
+                                                              MinHeight="260"
+                                                              Margin="0"
+                                                              />
+
+                                            </Grid>
+                                        </Grid>
+                                    </ScrollViewer>
+                                </TabItem>
+
+                                <!-- ========== TSS TAB ========== -->
+                                <TabItem Header="TSS-001" x:Name="Tab_TSS">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <Grid Margin="6">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="*"/>
+                                            </Grid.RowDefinitions>
+
+                                            <!-- Controls row -->
+                                            <WrapPanel Grid.Row="0" VerticalAlignment="Center" Margin="0,0,0,8">
+                                                <TextBlock Text="Upper:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextSecondary}"/>
+                                                <TextBox x:Name="TxtUpper_TSS" Width="70" HorizontalContentAlignment="Right"/>
+                                                <TextBlock Text="Lower:" Margin="8,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
+                                                <TextBox x:Name="TxtLower_TSS" Width="70" HorizontalContentAlignment="Right"/>
+                                                <Button Content="UPDATE" Margin="8,0,0,0" Click="BtnUpdateLimits_TSS_Click"/>
+                                                <Button Content="Ask about trend" Margin="18,0,0,0" Click="BtnAskTrend_TSS_Click"/>
+                                                <TextBlock x:Name="Status_TSS"
+                                                           Margin="14,0,0,0"
+                                                           VerticalAlignment="Center"
+                                                           Style="{StaticResource StatusText}"/>
+                                            </WrapPanel>
+
+                                            <!-- Chart + Notes -->
+                                            <Grid Grid.Row="1">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <oxy:PlotView x:Name="TrendPlot_TSS"
+													  Grid.Column="0"
+													  VerticalAlignment="Stretch"
+													  HorizontalAlignment="Stretch"
+													  MinHeight="260"
+													  Margin="0">
+                                                    <oxy:PlotView.Resources>
+                                                        <!-- These override the default tracker template’s system brushes ONLY for this PlotView -->
+                                                        <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}"   Color="Black"/>
+                                                        <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}"       Color="#F9FAFB"/>
+                                                        <SolidColorBrush x:Key="{x:Static SystemColors.ControlLightBrushKey}"  Color="#F9FAFB"/>
+                                                        <SolidColorBrush x:Key="{x:Static SystemColors.ControlDarkBrushKey}"   Color="#E5E7EB"/>
+                                                    </oxy:PlotView.Resources>
+                                                </oxy:PlotView>
+
+
+                                            </Grid>
+                                        </Grid>
+                                    </ScrollViewer>
+                                </TabItem>
+
+                                <!-- ========== TEMP TAB ========== -->
+                                <TabItem Header="TEMP-001" x:Name="Tab_TEMP">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <Grid Margin="6">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="*"/>
+                                            </Grid.RowDefinitions>
+
+                                            <!-- Controls row -->
+                                            <WrapPanel Grid.Row="0" VerticalAlignment="Center" Margin="0,0,0,8">
+                                                <TextBlock Text="Upper:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextSecondary}"/>
+                                                <TextBox x:Name="TxtUpper_TEMP" Width="70" HorizontalContentAlignment="Right"/>
+                                                <TextBlock Text="Lower:" Margin="8,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
+                                                <TextBox x:Name="TxtLower_TEMP" Width="70" HorizontalContentAlignment="Right"/>
+                                                <Button Content="UPDATE" Margin="8,0,0,0" Click="BtnUpdateLimits_TEMP_Click"/>
+                                                <Button Content="Ask about trend" Margin="18,0,0,0" Click="BtnAskTrend_TEMP_Click"/>
+                                                <TextBlock x:Name="Status_TEMP"
+                                                           Margin="14,0,0,0"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimary}"/>
+                                            </WrapPanel>
+
+                                            <!-- Chart  -->
+                                            <Grid Grid.Row="1">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <oxy:PlotView x:Name="TrendPlot_TEMP"
+                                                              Grid.Column="0"
+                                                              VerticalAlignment="Stretch"
+                                                              HorizontalAlignment="Stretch"
+                                                              MinHeight="260"
+                                                              Margin="0"/>
+                                            </Grid>
+                                        </Grid>
+                                    </ScrollViewer>
+                                </TabItem>
+
+                            </TabControl>
+                        </Border>
+
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ========== DEV PANEL (collapsed by default) ========== -->
+            <Border x:Name="DevPanel"
+			Grid.Row="2"
+			CornerRadius="10"
+			Padding="8"
+			Visibility="Collapsed"
+			Margin="0,12,0,0">
+
+                <!-- Use a GRID with two columns: left = dev controls, right = processors -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="320"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- LEFT: Developer Controls -->
+                    <GroupBox Header="Developer Controls"
+							  Grid.Column="0"
+							  Margin="0,0,12,0"
+							  Padding="6"
+							  Foreground="Red"
+							  VerticalAlignment="Stretch">
+                        <!-- USE A GRID (not StackPanel) so the log can stretch -->
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <!-- controls row -->
+                                <RowDefinition Height="*"/>
+                                <!-- log expands to fill remaining space -->
+                            </Grid.RowDefinitions>
+
+                            <!-- Controls row (unchanged) -->
+                            <WrapPanel Grid.Row="0" ItemHeight="28" ItemWidth="Auto" Margin="0,0,0,6">
+
+                                <!-- Data Source -->
+                                <TextBlock Text="Data:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextSecondary}"/>
+                                <RadioButton x:Name="LiveRadio" Content="Live" GroupName="DataSource"
+											 Checked="OnDataSourceChanged" Margin="0,0,8,0" Foreground="{DynamicResource TextPrimary}"/>
+                                <RadioButton x:Name="SyntheticRadio" Content="Synthetic" GroupName="DataSource"
+											 Checked="OnDataSourceChanged" Margin="0,0,16,0" Foreground="{DynamicResource TextPrimary}"/>
+
+                                <!-- Dataset -->
+                                <TextBlock Text="Dataset:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextPrimary}"/>
+                                <ComboBox x:Name="DatasetCombo"
+										  Width="220"
+										  IsEnabled="True"
+										  Foreground="{DynamicResource TextPrimary}"
+										  SelectionChanged="OnDatasetChanged"
+										  Margin="0,0,16,0">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" Foreground="{DynamicResource TextPrimary}"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                    <ComboBox.Resources>
+                                        <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="#cfe3ff"/>
+                                    </ComboBox.Resources>
+                                </ComboBox>
+
+                                <!-- Model -->
+                                <TextBlock Text="Model:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextPrimary}"/>
+                                <ComboBox x:Name="ModelCombo" Width="240" Margin="0,0,8,0">
+                                    <ComboBoxItem Content="qwen2.5-1.5b-instruct-generic-gpu:4"/>
+                                    <ComboBoxItem Content="qwen2.5-0.5b-instruct-vitis-npu:3"/>
+                                    <ComboBoxItem Content="Phi-4-mini-reasoning-vitis-npu:2"/>
+                                    <ComboBoxItem Content="phi-4-mini-instruct-vitis-npu:2"/>
+                                </ComboBox>
+
+                                <Button x:Name="BtnInit" Content="Initialize" Click="BtnInit_Click" Margin="0,0,10,0"/>
+
+                                <!-- Toggle shows processors (embedded at right) -->
+                                <CheckBox x:Name="ToggleProcessors"
+										  Content="Show processors"
+										  Checked="ToggleProcessors_Changed"
+										  Unchecked="ToggleProcessors_Changed"
+										  VerticalAlignment="Center"
+										  Foreground="{DynamicResource TextPrimary}"/>
+                            </WrapPanel>
+
+                            <!-- Collapsible Dev Log (now stretchable) -->
+
+                            <Expander x:Name="DevLogExpander"
+									  Grid.Row="1"
+									  Header="Log"
+									  IsExpanded="False"
+									  Expanded="DevLogExpander_Expanded"
+									  Foreground="{DynamicResource TextPrimary}"
+									  HorizontalContentAlignment="Stretch"
+									  VerticalContentAlignment="Stretch"
+									  VerticalAlignment="Stretch"
+									  Padding="0,2,0,0">
+                                <Border Margin="0,4,0,0">
+
+                                    <TextBox x:Name="DevLog"
+										 MinHeight="110"
+										 Height="280"  
+                                         MaxHeight="{Binding ElementName=ProcPanel, Path=ActualHeight, FallbackValue=300, TargetNullValue=300}"
+										 VerticalAlignment="Top"
+										 AcceptsReturn="True"
+										 TextWrapping="Wrap"
+										 ScrollViewer.VerticalScrollBarVisibility="Auto"
+										 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+										 IsReadOnly="True"
+										 Foreground="{DynamicResource TextPrimary}"
+										 Background="{DynamicResource InputBg}"
+										 BorderThickness="0"
+										 TextChanged="DevLog_TextChanged"
+										 Loaded="DevLog_Loaded"
+										 IsReadOnlyCaretVisible="True"/>
+
+                                </Border>
+                            </Expander>
+                        </Grid>
+                    </GroupBox>
+                    <!-- RIGHT: Processors panel lives inside DevPanel now -->
+                    <Border x:Name="ProcessorsPanel"
+							Grid.Column="1"
+							CornerRadius="10"
+							Padding="12"
+							Visibility="Collapsed">
+
+                        <StackPanel>
+                            <!-- Header -->
+                            <DockPanel>
+                                <TextBlock Text="Processors"
+										   FontWeight="SemiBold"
+										   Foreground="{DynamicResource TextPrimary}"
+										   DockPanel.Dock="Left"/>
+
+                                <!-- Close just unchecks the toggle -->
+                                <Button Content="×"
+										Style="{x:Null}"
+                                        Background="Transparent"
+										BorderThickness="0"
+										FontSize="16"
+										FontWeight="Bold"
+										Width="24" Height="24"
+										HorizontalAlignment="Right"
+										VerticalAlignment="Top"
+										Click="CloseProcessorsPanel_Click"/>
+                            </DockPanel>
+
+                            <!-- Body -->
+                            <StackPanel x:Name="ProcPanel" Margin="0,8,0,0">
+
+                                <!-- CPU -->
+                                <StackPanel Margin="0,6,0,6">
+                                    <TextBlock Text="CPU" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                    <ProgressBar x:Name="CpuBar" Height="10" Minimum="0" Maximum="100" Value="0"/>
+                                    <TextBlock x:Name="CpuText" Text="0%" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+
+                                    <!-- NEW: mini-graph -->
+                                    <oxy:PlotView x:Name="CpuPlot" Height="90" Margin="0,6,0,0" Visibility="Collapsed"/>
+                                </StackPanel>
+
+                                <!-- NPU -->
+                                <StackPanel Margin="0,6,0,6">
+                                    <TextBlock Text="NPU" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                    <ProgressBar x:Name="NpuBar" Height="10" Minimum="0" Maximum="100" Value="0"/>
+                                    <TextBlock x:Name="NpuText" Text="0%" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+
+                                    <!-- NEW -->
+                                    <oxy:PlotView x:Name="NpuPlot" Height="90" Margin="0,6,0,0" Visibility="Collapsed"/>
+                                </StackPanel>
+
+                                <!-- GPU -->
+                                <StackPanel Margin="0,6,0,6">
+                                    <TextBlock Text="GPU" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                    <ProgressBar x:Name="GpuBar" Height="10" Minimum="0" Maximum="100" Value="0"/>
+                                    <TextBlock x:Name="GpuText" Text="0%" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+
+                                    <!-- NEW -->
+                                    <oxy:PlotView x:Name="GpuPlot" Height="90" Margin="0,6,0,0" Visibility="Collapsed"/>
+                                </StackPanel>
+
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                </Grid>
+            </Border>
+        </Grid>
+        <!-- root Grid … children … -->
+        <Grid x:Name="BusyOverlay"
+              Visibility="Collapsed"
+              Panel.ZIndex="999"
+              IsHitTestVisible="False">
+            <Border Background="{DynamicResource CardBg}" CornerRadius="8" Padding="16"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <ProgressBar IsIndeterminate="True" Width="220" Height="10"/>
+                    <TextBlock x:Name="BusyText" Text="Working…" Margin="0,8,0,0"
+                 Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
